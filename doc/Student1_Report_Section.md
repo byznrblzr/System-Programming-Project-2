@@ -69,7 +69,7 @@ Supported redirection operators:
 * **Recorded outcome:** stdout target, stderr target, file contents.
 * **Held constant:** the test command, the shell binary, an empty working directory, the same machine.
 
-**Environment:** [FILL IN: OS and kernel, CPU architecture, file system, gcc version – see the command in the note at the end of this file].
+**Environment:** Ubuntu 26.04.1 LTS, Linux 7.0.0-48-generic (aarch64), virtual machine with 4 virtual CPUs on a MacBook host, ext4 file system (LVM volume), gcc 15.2.0. The CPU model name is not reported by the virtual machine.
 
 **Table 1.1 – E1 results (stdout/stderr target for each redirection).**
 
@@ -108,8 +108,3 @@ Supported redirection operators:
 * The exit status of the child is not evaluated or displayed. Signals are not handled (Ctrl+C ends the shell).
 * The tokenizer is hand-written and covers the cases of the assignment; it is not a complete POSIX shell grammar.
 
----
-
-*Note for the final report (delete this note): to fill in the environment line, run the following on the demonstration machine and copy the result:*
-
-    echo "$(uname -sr) $(uname -m)"; lsb_release -ds; gcc --version | head -1; df -T . | tail -1; lscpu | grep -E 'Model name|^CPU\(s\)'
