@@ -1,42 +1,65 @@
 #include <stdio.h>
 #include <string.h>
-#include <fcntl.h>
 #include <unistd.h>
 #include <sys/wait.h>
 #include "shell.h"
+#include "redirection.h"
 
 #define MAX_LINE 1024
 #define MAX_ARGS 64
 
-/* Split the line into arguments. If a '>' token is found, the next token
- * is stored in *outfile. Returns the argument count, or -1 on syntax error. */
-static int parse_line(char *line, char **argv, char **outfile)
+/* A parsed command: its arguments plus its redirections (in order). */
+typedef struct {
+    char *argv[MAX_ARGS];
+    int argc;
+    redir_t redirs[MAX_REDIRS];
+    int nredirs;
+} command_t;
+
+/* Split the line into arguments and redirections.
+ * Returns the argument count, or -1 on a syntax error. */
+static int parse_line(char *line, command_t *cmd)
 {
-    int argc = 0;
     char *tok = strtok(line, " \t\n");
 
-    *outfile = NULL;    /* no redirection unless we find '>' */
+    cmd->argc = 0;
+    cmd->nredirs = 0;
 
-    while (tok != NULL && argc < MAX_ARGS - 1) {
-        if (strcmp(tok, ">") == 0) {
-            char *filename = strtok(NULL, " \t\n");
+    while (tok != NULL) {
+        redir_t r;
+        redir_parse_t kind = redir_classify(tok, &r);
 
-            if (filename == NULL) {
-                fprintf(stderr, "minishell: syntax error: file name expected after '>'\n");
+        if (kind == REDIR_NONE) {
+            if (cmd->argc >= MAX_ARGS - 1) {
+                fprintf(stderr, "minishell: too many arguments\n");
                 return -1;
             }
-            *outfile = filename;
+            cmd->argv[cmd->argc++] = tok;
         } else {
-            argv[argc++] = tok;
+            if (cmd->nredirs >= MAX_REDIRS) {
+                fprintf(stderr, "minishell: too many redirections\n");
+                return -1;
+            }
+            if (kind == REDIR_NEEDS_FILE) {
+                redir_t tmp;
+                char *path = strtok(NULL, " \t\n");
+
+                if (path == NULL || redir_classify(path, &tmp) != REDIR_NONE) {
+                    fprintf(stderr, "minishell: syntax error: file name expected after '%s'\n", tok);
+                    return -1;
+                }
+                r.path = path;
+            }
+            cmd->redirs[cmd->nredirs++] = r;
         }
         tok = strtok(NULL, " \t\n");
     }
-    argv[argc] = NULL;
-    return argc;
+    cmd->argv[cmd->argc] = NULL;
+    return cmd->argc;
 }
 
-/* Run one external command. If outfile is not NULL, stdout goes to that file. */
-static void run_command(char **argv, const char *outfile)
+/* Run one external command: fork, redirect + exec in the child, wait in the parent. */
+static void run_command(const command_t *cmd)
 {
     pid_t pid = fork();
 
@@ -45,22 +68,10 @@ static void run_command(char **argv, const char *outfile)
         return;
     }
     if (pid == 0) {
-        /* Child: redirect first, then become the command */
-        if (outfile != NULL) {
-            int fd = open(outfile, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-
-            if (fd < 0) {
-                perror(outfile);
-                _exit(1);
-            }
-            if (dup2(fd, STDOUT_FILENO) < 0) {
-                perror("dup2");
-                _exit(1);
-            }
-            close(fd);
-        }
-        execvp(argv[0], argv);
-        perror(argv[0]);
+        if (apply_redirections(cmd->redirs, cmd->nredirs) < 0)
+            _exit(1);
+        execvp(cmd->argv[0], cmd->argv);
+        perror(cmd->argv[0]);
         _exit(127);
     }
     waitpid(pid, NULL, 0);
@@ -69,8 +80,7 @@ static void run_command(char **argv, const char *outfile)
 int shell_run(void)
 {
     char line[MAX_LINE];
-    char *argv[MAX_ARGS];
-    char *outfile;
+    command_t cmd;
 
     for (;;) {
         printf("minishell> ");
@@ -81,14 +91,13 @@ int shell_run(void)
             break;
         }
 
-        int argc = parse_line(line, argv, &outfile);
-        if (argc <= 0)
+        if (parse_line(line, &cmd) <= 0)
             continue;              /* empty line or syntax error */
 
-        if (strcmp(argv[0], "exit") == 0)
+        if (strcmp(cmd.argv[0], "exit") == 0)
             break;
 
-        run_command(argv, outfile);
+        run_command(&cmd);
     }
     return 0;
 }
