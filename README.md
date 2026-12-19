@@ -72,4 +72,70 @@ Exit status of both: 0 = ok, 1 = errors were reported but output was produced, 2
 * Paths longer than `PATH_MAX` produce `ENAMETOOLONG` errors (reported, traversal continues).
 * Directory depth increases `mydu` time (full paths are passed to `lstat()`); see `doc/Student2_Report_Section.md`.
 
-<!-- Student 1 (shell / redirection) and Student 3 (file operations / benchmark) sections go below. -->
+## Mini-shell and redirection (Student 1)
+
+Files: `src/main.c`, `src/shell.c`, `src/redirection.c`, `include/shell.h`, `include/redirection.h`.
+
+### Running commands
+
+The shell prints `minishell> `, reads a line, runs it and prints the prompt again. An empty line is ignored.
+`exit` (or Ctrl+D) leaves the shell. External commands are started with `fork()` + `execvp()` and the shell
+waits for them with `waitpid()`. Built-ins (`myls`, `mydu`, ...) run in the child after the redirections.
+Single or double quotes make one argument: `echo "a   b"` prints `a   b`. Operators inside quotes are plain text.
+
+### Redirection operators
+
+| Operator | Meaning |
+|---|---|
+| `> file` | stdout to file (create or truncate) |
+| `>> file` | append stdout to file |
+| `< file` | stdin from file |
+| `2> file` | stderr to file |
+| `N> file` | descriptor N (e.g. `3>`, `9>`) to file |
+| `2>&1`, `N>&M` | descriptor N becomes a copy of descriptor M |
+
+Redirections are applied in the child, before `execvp()`, **from left to right**, so the shell's own
+descriptors never change. The spaces around operators are optional (`echo hi>a.txt` works).
+
+```
+minishell> echo "two   words" > a.txt
+minishell> cat < a.txt
+two   words
+minishell> ls missing > o1.txt 2>&1        # stdout to o1.txt, then stderr to the same place: o1.txt holds the error
+minishell> ls missing 2>&1 > o2.txt        # stderr copies the terminal first, then stdout goes to o2.txt
+ls: cannot access 'missing': No such file or directory
+minishell> sh -c 'echo hello >&3' 3> f3.txt
+```
+
+### Errors (the shell keeps running)
+
+```
+minishell> echo hi >
+minishell: syntax error: file name expected after '>'
+minishell> echo "abc
+minishell: syntax error: unterminated quote
+minishell> cat < nofile
+nofile: No such file or directory
+minishell> nosuchcommand
+nosuchcommand: No such file or directory
+```
+
+If `open()` or `dup2()` fails, the child exits with status 1; if the command cannot be executed it exits with 127.
+
+### Tests and experiment E1
+
+```
+make test                    # runs tests/test_suite.sh (scenarios 1-5 plus extras), PASS/FAIL per scenario
+tests/e1_redirection.sh      # experiment E1: stdout/stderr targets for six redirection orders, minishell vs bash
+```
+
+The report section is in `doc/Student1_Report_Section.md`.
+
+### Known limitations
+
+* Not implemented (outside the assignment's core scope): pipes, background jobs, variable expansion, backslash escapes, here-documents, `>&` without a number.
+* A command made only of redirections (`> f`) does nothing (bash would create `f`).
+* Limits: 63 arguments, 16 redirections, descriptors up to 1023, input lines up to 1023 characters.
+* The child's exit status is not displayed; Ctrl+C ends the shell (no signal handling).
+
+<!-- Student 3 (file operations / benchmark) section goes below. -->
