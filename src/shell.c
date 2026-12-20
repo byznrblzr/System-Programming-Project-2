@@ -1,5 +1,7 @@
 #include <ctype.h>
+#include <errno.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <sys/wait.h>
@@ -199,8 +201,12 @@ static void run_command(const command_t *cmd)
             _exit(status);
         }
         execvp(cmd->argv[0], cmd->argv);
-        perror(cmd->argv[0]);
-        _exit(127);
+        {
+            int err = errno;
+
+            perror(cmd->argv[0]);
+            _exit(err == ENOENT ? 127 : 126);   /* 127 = not found, 126 = found but not executable */
+        }
     }
     waitpid(pid, NULL, 0);
 }
@@ -220,11 +226,33 @@ int shell_run(void)
             break;
         }
 
+        size_t len = strlen(line);
+
+        if (len == sizeof line - 1 && line[len - 1] != '\n') {
+            int c;
+
+            while ((c = getchar()) != '\n' && c != EOF)
+                ;                  /* throw away the rest of the long line */
+            fprintf(stderr, "minishell: line too long (max %d characters)\n",
+                    MAX_LINE - 1);
+            continue;
+        }
         if (parse_line(line, buf, &cmd) <= 0)
             continue;              /* empty line or syntax error */
 
         if (strcmp(cmd.argv[0], "exit") == 0)
             break;
+
+        /* cd must run in the shell itself: a child's chdir() would be lost. */
+        if (strcmp(cmd.argv[0], "cd") == 0) {
+            const char *dir = cmd.argc > 1 ? cmd.argv[1] : getenv("HOME");
+
+            if (dir == NULL)
+                fprintf(stderr, "minishell: cd: HOME not set\n");
+            else if (chdir(dir) != 0)
+                fprintf(stderr, "minishell: cd: %s: %s\n", dir, strerror(errno));
+            continue;
+        }
 
         run_command(&cmd);
     }
