@@ -10,7 +10,7 @@
 | Interactive loop | Prints `minishell> `, reads a line with `fgets()`, parses it, runs it. An empty line only prints a new prompt. `exit` or Ctrl+D ends the shell. |
 | Arguments | Split on whitespace; text in single or double quotes is one argument (quotes removed). |
 | External commands | `fork()` + `execvp()` in the child, `waitpid()` in the parent. |
-| Built-ins | `exit` (parent) and the built-in table of the other modules (run in the child, after the redirections). |
+| Built-ins | `exit` and `cd` (both handled in the parent) and the built-in table of the other modules (run in the child, after the redirections). |
 
 Supported redirection operators:
 
@@ -54,9 +54,9 @@ Supported redirection operators:
 
 **Resource handling.** The temporary descriptor returned by `open()` is closed after `dup2()`. If `open()` already returned the wanted number (possible for `3> f` when fd 3 is free) `dup2()` and `close()` are skipped, otherwise `close()` would destroy the redirection. The module uses fixed-size buffers only (no `malloc()`), so there is nothing to free; the token text lives in a buffer of `2*MAX_LINE+1` bytes (every input character yields at most one output character plus one terminator per token).
 
-**Errors and exit codes.** If `open()` or `dup2()` fails, the message names the file (`perror`), the child ends with `_exit(1)` and the shell goes on. If `execvp()` fails (command not found, permission denied) the child prints `perror(argv[0])` and ends with `_exit(127)`. `_exit()` is used instead of `exit()` so that the child does not flush a copy of the parent's stdio buffers.
+**Errors and exit codes.** If `open()` or `dup2()` fails, the message names the file (`perror`), the child ends with `_exit(1)` and the shell goes on. If `execvp()` fails (command not found, permission denied) the child prints `perror(argv[0])` and ends with `_exit(127)` if the command was not found (`ENOENT`) and `_exit(126)` otherwise (found but not executable, e.g. permission denied). `_exit()` is used instead of `exit()` so that the child does not flush a copy of the parent's stdio buffers.
 
-**`exit` is handled in the parent.** If `exit` were run in a forked child, only the child would end and the shell would keep running. `exit` therefore breaks the shell's own loop without `fork()`.
+**`exit` is handled in the parent.** If `exit` were run in a forked child, only the child would end and the shell would keep running. `exit` therefore breaks the shell's own loop without `fork()`. `cd` follows the same rule: `chdir()` changes the calling process's working directory, so in a child it would be lost; it is executed in the shell itself (`chdir()`; errors are reported with `strerror()` and the shell goes on).
 
 ## 5. Experiment E1 – order of redirections (RQ1, H4)
 
@@ -104,7 +104,6 @@ Supported redirection operators:
 
 * Not implemented (outside the mandatory scope): pipes, background execution, variable expansion, backslash escapes, here-documents (`<<`), `>&` without a number, `<&`.
 * A command consisting only of redirections (`> f`) does nothing; `bash` would create the file.
-* Limits: 63 arguments, 16 redirections, descriptor numbers up to 1023, input lines up to 1023 characters (a longer line is read in several pieces).
+* Limits: 63 arguments, 16 redirections, descriptor numbers up to 1023, input lines up to 1023 characters (a longer line is rejected with an error message; the rest of it is discarded so it is not executed as a second command).
 * The exit status of the child is not evaluated or displayed. Signals are not handled (Ctrl+C ends the shell).
 * The tokenizer is hand-written and covers the cases of the assignment; it is not a complete POSIX shell grammar.
-
