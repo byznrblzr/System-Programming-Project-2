@@ -80,6 +80,21 @@ out=$(msh "echo \"a   b\"")
 [ "$out" = "a   b" ]
 report "Q  quoted argument" $?
 
+# Extra: a line longer than 1023 characters is rejected, the shell keeps running.
+long=$(printf 'echo %01100d' 0)
+out=$(msh "$long" "echo alive")
+[ "$(echo "$out" | tail -n 1)" = "alive" ] && echo "$out" | grep -q "line too long"
+report "L  over-long line rejected, shell continues" $?
+
+# Extra: cd changes the shell's own directory; a failed cd does not stop it.
+mkdir -p tcd
+out=$(msh "cd tcd" "pwd")
+case "$out" in */tcd) r=0 ;; *) r=1 ;; esac
+report "C1 cd changes the working directory" $r
+out=$(msh "cd no_such_dir" "echo alive")
+[ "$(echo "$out" | tail -n 1)" = "alive" ] && echo "$out" | grep -q "cd: no_such_dir"
+report "C2 failed cd reports an error and the shell continues" $?
+
 # 6. myls -F classifies directory / executable / symlink (Student 2's module).
 mkdir -p t6/dir && echo hello > t6/f && ln t6/f t6/hard && ln -s f t6/sym
 printf '#!/bin/sh\n' > t6/prog && chmod +x t6/prog
