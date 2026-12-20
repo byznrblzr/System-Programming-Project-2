@@ -80,7 +80,22 @@ out=$(msh "echo \"a   b\"")
 [ "$out" = "a   b" ]
 report "Q  quoted argument" $?
 
-# Scenarios 6-10 (myls, mydu, links, unlink, benchmark) are added by Students 2 and 3.
+# 6. myls -F classifies directory / executable / symlink (Student 2's module).
+mkdir -p t6/dir && echo hello > t6/f && ln t6/f t6/hard && ln -s f t6/sym
+printf '#!/bin/sh\n' > t6/prog && chmod +x t6/prog
+out=$(msh "myls -F t6")
+[ "$out" = "$(printf 'dir/\nf\nhard\nprog*\nsym@')" ]
+report "6  myls -F classification (/ * @)" $?
+
+# 7. mydu counts a hard-linked file once; mydu -n counts it twice.
+out=$(msh "mydu t6")
+out_n=$(msh "mydu -n t6")
+[ "$(echo "$out"   | grep 'Total size')" = "Total size              : 16 bytes (16 B)" ] &&
+[ "$(echo "$out_n" | grep 'Total size')" = "Total size              : 22 bytes (22 B)" ]
+report "7  mydu hard-link tracking (16 B vs 22 B with -n)" $?
+
+# Scenarios 8-10 (links, unlink, benchmark) are added by Student 3.
+# Student 2 also has a larger suite: tests/test_dir_manager.sh (41 checks).
 
 echo "Passed: $PASS  Failed: $FAIL"
 [ "$FAIL" -eq 0 ]
