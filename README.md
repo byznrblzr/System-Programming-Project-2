@@ -79,7 +79,7 @@ Files: `src/main.c`, `src/shell.c`, `src/redirection.c`, `include/shell.h`, `inc
 ### Running commands
 
 The shell prints `minishell> `, reads a line, runs it and prints the prompt again. An empty line is ignored.
-`exit` (or Ctrl+D) leaves the shell. External commands are started with `fork()` + `execvp()` and the shell
+`exit` (or Ctrl+D) leaves the shell; `cd [dir]` changes the shell's own working directory (no argument: `$HOME`). External commands are started with `fork()` + `execvp()` and the shell
 waits for them with `waitpid()`. Built-ins (`myls`, `mydu`, ...) run in the child after the redirections.
 Single or double quotes make one argument: `echo "a   b"` prints `a   b`. Operators inside quotes are plain text.
 
@@ -120,7 +120,7 @@ minishell> nosuchcommand
 nosuchcommand: No such file or directory
 ```
 
-If `open()` or `dup2()` fails, the child exits with status 1; if the command cannot be executed it exits with 127.
+If `open()` or `dup2()` fails, the child exits with status 1; if the command is not found it exits with 127, and with 126 if it exists but cannot be executed (e.g. permission denied).
 
 ### Tests and experiment E1
 
@@ -135,7 +135,7 @@ The report section is in `doc/Student1_Report_Section.md`.
 
 * Not implemented (outside the assignment's core scope): pipes, background jobs, variable expansion, backslash escapes, here-documents, `>&` without a number.
 * A command made only of redirections (`> f`) does nothing (bash would create `f`).
-* Limits: 63 arguments, 16 redirections, descriptors up to 1023, input lines up to 1023 characters.
+* Limits: 63 arguments, 16 redirections, descriptors up to 1023, input lines up to 1023 characters (a longer line is rejected with an error and the shell continues).
 * The child's exit status is not displayed; Ctrl+C ends the shell (no signal handling).
 
 <!-- Student 3 (file operations / benchmark) section goes below. -->
