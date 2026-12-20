@@ -1,0 +1,6 @@
+OS            : Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39
+CPU           : Intel(R) Xeon(R) Processor @ 2.30GHz (2 cores)
+Filesystem    : ext4 (test trees in /tmp/dirmgr_exp.g99skla_)
+gcc           : gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Python        : 3.13.18
+runs per configuration: 7 (+1 warm-up, discarded)

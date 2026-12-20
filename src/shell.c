@@ -5,6 +5,7 @@
 #include <sys/wait.h>
 #include "shell.h"
 #include "redirection.h"
+#include "dir_manager.h"
 
 #define MAX_LINE 1024
 #define MAX_ARGS 64
@@ -155,6 +156,30 @@ static int parse_line(const char *line, char *buf, command_t *cmd)
     return cmd->argc;
 }
 
+/* Built-in commands: name -> function. To add one, add a line here. */
+struct builtin {
+    const char *name;
+    int (*fn)(int argc, char **argv);
+};
+
+static const struct builtin builtins[] = {
+    { "myls", my_ls },
+    { "mydu", my_du },
+    { NULL, NULL }
+};
+
+/* If cmd is a built-in, run it and store its status; returns 1 if it was one. */
+static int run_builtin(const command_t *cmd, int *status)
+{
+    for (const struct builtin *b = builtins; b->name != NULL; b++) {
+        if (strcmp(cmd->argv[0], b->name) == 0) {
+            *status = b->fn(cmd->argc, (char **)cmd->argv);   /* same as execvp(): argv is not modified */
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* Run one external command: fork, redirect + exec in the child, wait in the parent. */
 static void run_command(const command_t *cmd)
 {
@@ -165,8 +190,14 @@ static void run_command(const command_t *cmd)
         return;
     }
     if (pid == 0) {
+        int status;
+
         if (apply_redirections(cmd->redirs, cmd->nredirs) < 0)
             _exit(1);
+        if (run_builtin(cmd, &status)) {   /* runs after the redirections */
+            fflush(stdout);                /* _exit() does not flush stdio */
+            _exit(status);
+        }
         execvp(cmd->argv[0], cmd->argv);
         perror(cmd->argv[0]);
         _exit(127);
