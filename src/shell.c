@@ -8,6 +8,7 @@
 #include "shell.h"
 #include "redirection.h"
 #include "dir_manager.h"
+#include "file_ops.h"
 
 #define MAX_LINE 1024
 #define MAX_ARGS 64
@@ -167,7 +168,13 @@ struct builtin {
 static const struct builtin builtins[] = {
     { "myls", my_ls },
     { "mydu", my_du },
-    { NULL, NULL }
+    { "mylink", my_link },
+    { "mysymlink", my_symlink },
+    { "myreadlink", my_readlink },
+    { "mychmod", my_chmod },
+    { "myunlink", my_unlink },
+    { "myunlinkdemo", my_unlink_demo },
+    { NULL, NULL }   /* myumask is not here: it runs in the shell itself, see shell_run() */
 };
 
 /* If cmd is a built-in, run it and store its status; returns 1 if it was one. */
@@ -251,6 +258,17 @@ int shell_run(void)
                 fprintf(stderr, "minishell: cd: HOME not set\n");
             else if (chdir(dir) != 0)
                 fprintf(stderr, "minishell: cd: %s: %s\n", dir, strerror(errno));
+            continue;
+        }
+
+        /* myumask also changes the shell's own state: in a child the new mask
+         * would be lost, so it runs here and later commands inherit the mask. */
+        if (strcmp(cmd.argv[0], "myumask") == 0) {
+            if (cmd.nredirs > 0)
+                fprintf(stderr, "minishell: myumask: redirections are not supported "
+                                "(it runs in the shell itself, like cd)\n");
+            else
+                my_umask(cmd.argc, cmd.argv);
             continue;
         }
 

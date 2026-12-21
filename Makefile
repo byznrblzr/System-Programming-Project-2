@@ -1,7 +1,7 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -Wpedantic -Iinclude
-SRC = src/main.c src/shell.c src/redirection.c src/dir_manager.c
-HDR = include/shell.h include/redirection.h include/dir_manager.h
+SRC = src/main.c src/shell.c src/redirection.c src/dir_manager.c src/file_ops.c
+HDR = include/shell.h include/redirection.h include/dir_manager.h include/file_ops.h
 STUDENTS ?= student_numbers
 
 .PHONY: all clean test dist

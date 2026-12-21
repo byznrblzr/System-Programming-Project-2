@@ -109,7 +109,44 @@ out_n=$(msh "mydu -n t6")
 [ "$(echo "$out_n" | grep 'Total size')" = "Total size              : 22 bytes (22 B)" ]
 report "7  mydu hard-link tracking (16 B vs 22 B with -n)" $?
 
-# Scenarios 8-10 (links, unlink, benchmark) are added by Student 3.
+# 8. Hard links, symbolic links, readlink, chmod, umask, unlink (Student 3's module).
+mkdir -p t8 && echo data > t8/orig
+msh "mylink t8/orig t8/hard" "mysymlink orig t8/sym" > /dev/null
+[ "$(stat -c %i t8/orig)" = "$(stat -c %i t8/hard)" ] && [ "$(stat -c %h t8/orig)" = 2 ] &&
+[ -L t8/sym ] && [ "$(cat t8/sym)" = "data" ]
+report "8a mylink/mysymlink (same inode, link count 2, symlink resolves)" $?
+
+out=$(msh "myreadlink t8/sym")
+[ "$out" = "orig" ]
+report "8b myreadlink prints the stored target" $?
+
+msh "mychmod 640 t8/orig" > /dev/null
+[ "$(stat -c %a t8/orig)" = 640 ]
+report "8c mychmod 640" $?
+
+# The mask must survive into later commands: '> file' asks for 0644, mkdir for 0777.
+out=$(msh "myumask 077" "echo x > t8/new" "mkdir t8/newdir" "myumask")
+[ "$(stat -c %a t8/new)" = 600 ] && [ "$(stat -c %a t8/newdir)" = 700 ] &&
+echo "$out" | grep -qx "0077"
+report "8d myumask 077 inherited by later commands (file 600, dir 700)" $?
+
+msh "myunlink t8/hard" > /dev/null
+[ ! -e t8/hard ] && [ -e t8/orig ] && [ "$(stat -c %h t8/orig)" = 1 ]
+report "8e myunlink removes one name (link count back to 1)" $?
+
+out=$(msh "myreadlink t8/orig" "mylink no_such_file t8/x" "mychmod 9x9 t8/orig" "echo alive")
+[ "$(echo "$out" | tail -n 1)" = "alive" ] &&
+echo "$out" | grep -q "Not a symbolic link" &&
+echo "$out" | grep -q "mylink: cannot create hard link" &&
+echo "$out" | grep -q "mychmod: invalid mode"
+report "8f link errors are reported and the shell continues" $?
+
+# 9. unlink() while the file is open: the name disappears, the data stays readable.
+out=$(msh "myunlinkdemo t9.tmp")
+echo "$out" | grep -q "RESULT: PASS" && [ ! -e t9.tmp ]
+report "9  data readable through an open fd after unlink()" $?
+
+# Scenario 10 (benchmark) is added by Student 3.
 # Student 2 also has a larger suite: tests/test_dir_manager.sh (41 checks).
 
 echo "Passed: $PASS  Failed: $FAIL"

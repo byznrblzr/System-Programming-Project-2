@@ -138,4 +138,52 @@ The report section is in `doc/Student1_Report_Section.md`.
 * Limits: 63 arguments, 16 redirections, descriptors up to 1023, input lines up to 1023 characters (a longer line is rejected with an error and the shell continues).
 * The child's exit status is not displayed; Ctrl+C ends the shell (no signal handling).
 
-<!-- Student 3 (file operations / benchmark) section goes below. -->
+## File and link operations (Student 3)
+
+Files: `src/file_ops.c`, `include/file_ops.h`. Each command is a built-in with the signature
+`int my_xxx(int argc, char **argv)` and exit status 0 = ok, 1 = the operation failed, 2 = usage error.
+
+| Command | System call | What it does |
+|---|---|---|
+| `mylink source target` | `link()` | new hard link: a second name for the same inode (prints inode and link count) |
+| `mysymlink target link_name` | `symlink()` | symbolic link storing the path `target` (warns if the target does not exist) |
+| `myreadlink link_name` | `readlink()` | prints the path stored in the link |
+| `mychmod mode file` | `chmod()` | sets the permission bits; `mode` is octal (`640`, `0755`) |
+| `myumask [mask]` | `umask()` | no argument: prints the mask; with an argument: sets it and shows the resulting file/directory modes |
+| `myunlink file` | `unlink()` | removes one name; the data is freed only when no name and no open descriptor is left |
+| `myunlinkdemo [file]` | `open()`, `unlink()`, `fstat()`, `read()`, `close()` | shows that an unlinked file stays readable through an open descriptor |
+
+```
+minishell> mylink a.txt b.txt
+hard link 'b.txt' -> 'a.txt' (inode 12345, link count now 2)
+minishell> mysymlink a.txt s
+symbolic link 's' -> 'a.txt'
+minishell> myreadlink s
+a.txt
+minishell> mychmod 640 a.txt
+mode of 'a.txt' changed from 0644 to 0640
+minishell> myumask 077
+umask changed from 0022 to 0077
+new file      (requested 0666) -> 0600
+new directory (requested 0777) -> 0700
+minishell> myunlinkdemo
+1. open("unlink_demo.tmp") -> fd 3, wrote 28 bytes (inode 12356, link count 1)
+2. unlink("unlink_demo.tmp") succeeded
+3. lstat("unlink_demo.tmp") -> No such file or directory: the name is no longer in the directory
+4. fstat(fd) -> inode 12356, link count 0, size 28: the file itself still exists
+5. read(fd) -> "data written before unlink()": the data is still readable
+6. close(fd): last reference gone, the kernel now frees the inode and its data
+RESULT: PASS
+```
+
+`myumask` runs in the shell process itself (like `cd`), because a mask set in a forked child would be
+lost; commands started afterwards inherit it. The other commands run in the child like `myls`/`mydu`,
+so their output can be redirected.
+
+### Known limitations
+
+* `myumask` output cannot be redirected (it runs in the shell process, not in a child).
+* `mychmod` accepts only octal modes (no `u+x` style); `mychmod` and `mysymlink` follow symbolic links when they report on the target.
+* `myunlink` does not remove directories (`unlink()` fails with `EISDIR`; `rmdir()` would be needed).
+
+<!-- Student 3 benchmark (mycat_bench, experiment E4) section goes below. -->
