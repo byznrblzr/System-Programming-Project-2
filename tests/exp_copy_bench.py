@@ -190,19 +190,22 @@ def plots(out, summary):
     fig.savefig(os.path.join(out, "fig_e4_buffer.png"), dpi=200)
     plt.close(fig)
 
-    # Figure 2: user vs system time per configuration (stacked bars, log scale).
+    # Figure 2: user vs system time per configuration. Bars side by side, not
+    # stacked: on a log axis the height of a stacked segment would be misleading.
+    # A user time below the accounting resolution (0.0000 s) has no bar.
     fig, ax = plt.subplots(figsize=(8, 4.2))
     labels = [r["label"] for r in summary]
     user = [f(r, "user_mean_s") for r in summary]
     sys_ = [f(r, "sys_mean_s") for r in summary]
     x = range(len(summary))
-    ax.bar(x, user, label="user time")
-    ax.bar(x, sys_, bottom=user, label="system time")
+    w = 0.38
+    ax.bar([i - w / 2 for i in x], user, width=w, label="user time")
+    ax.bar([i + w / 2 for i in x], sys_, width=w, label="system time")
     ax.set_yscale("log")
     ax.set_xticks(list(x))
     ax.set_xticklabels(labels, rotation=40, ha="right", fontsize=8)
-    ax.set_ylabel("CPU time per copy (s, log scale)")
-    ax.set_title("E4: user and system time by method and buffer size")
+    ax.set_ylabel("Mean CPU time per copy (s, log scale)")
+    ax.set_title("E4: user and system time by method and buffer size (20 MiB file)")
     ax.grid(True, axis="y", which="both", alpha=0.3)
     ax.legend(fontsize=8)
     fig.tight_layout()

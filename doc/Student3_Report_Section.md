@@ -96,7 +96,11 @@
 | 1 KiB → 8 KiB | 8 | 8 | 2.5 |
 | 8 KiB → 64 KiB | 8 | 8 | 1.9 |
 
-**Figure 3.1** (`doc/data/fig_e4_buffer.png`) shows the mean real time (s, log scale) against the buffer size (log scale) for read/write (A and B) and fread/fwrite (D), with fgetc/fputc (C) as a horizontal reference line. **Figure 3.2** (`doc/data/fig_e4_user_sys.png`) shows the mean user and system time (s, log scale) of every configuration as stacked bars. Both are drawn from `e4_copy.csv` by `python3 tests/exp_copy_bench.py --plot-only` (needs matplotlib).
+**Figure 3.1** (`doc/data/fig_e4_buffer.png`) shows the mean real time (s, log scale) against the buffer size (log scale) for read/write (A and B) and fread/fwrite (D), with fgetc/fputc (C) as a horizontal reference line. **Figure 3.2** (`doc/data/fig_e4_user_sys.png`) shows the mean user and system time (s, log scale) of every configuration as bars side by side; a user time below the accounting resolution (0.0000 s in Table 3.3) has no bar. Both are drawn from `e4_copy.csv` by `python3 tests/exp_copy_bench.py --plot-only` (needs matplotlib).
+
+![Figure 3.1 – E4: mean real time of one 20 MiB copy against buffer size](data/fig_e4_buffer.png)
+
+![Figure 3.2 – E4: mean user and system time by method and buffer size](data/fig_e4_user_sys.png)
 
 ### 4.3 Discussion
 
