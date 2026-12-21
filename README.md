@@ -186,4 +186,43 @@ so their output can be redirected.
 * `mychmod` accepts only octal modes (no `u+x` style); `mychmod` and `mysymlink` follow symbolic links when they report on the target.
 * `myunlink` does not remove directories (`unlink()` fails with `EISDIR`; `rmdir()` would be needed).
 
-<!-- Student 3 benchmark (mycat_bench, experiment E4) section goes below. -->
+## I/O buffering benchmark (Student 3): `mycat_bench`
+
+Files: `src/bench.c`, `include/bench.h`, driver `tests/bench_main.c`, experiment `tests/exp_copy_bench.py`.
+
+| Method | Implementation |
+|---|---|
+| A | `read(fd, &c, 1)` / `write(fd, &c, 1)` |
+| B | `read()` / `write()` with a buffer (128 B, 1 KiB, 8 KiB, 64 KiB) |
+| C | `fgetc()` / `fputc()` (the value is kept in an `int`) |
+| D | `fread()` / `fwrite()` with the same buffer sizes |
+
+```
+minishell> mycat_bench big.bin out          # all 10 copies -> out.A, out.B128 ... out.D65536, each verified
+source 'big.bin': 20971520 bytes (20.00 MiB)
+method description              buffer  target                       result
+A      read/write, 1 byte            1  out.A                        OK, identical
+B      read/write, buffer          128  out.B128                     OK, identical
+...
+10 of 10 copies identical to the source
+minishell> mycat_bench -m B -b 8K big.bin one.bin   # exactly one copy (for timing)
+```
+
+Short reads/writes and errors are handled; stdio write errors are checked before `fclose()`. An old target is
+deleted and created again; the source cannot be used as the target.
+
+Experiment E4 (20 MiB random file, 1 warm-up + 3 runs per configuration, results in `doc/data/e4_*`):
+
+```
+python3 tests/exp_copy_bench.py              # measure, write CSV/Markdown tables (and charts if matplotlib is installed)
+python3 tests/exp_copy_bench.py --plot-only  # only draw fig_e4_*.png from doc/data/e4_copy.csv
+make benchtool                               # stand-alone copy program, for manual timing:
+/usr/bin/time -f '%e s real, %U s user, %S s sys' ./benchtool -m B -b 8K big.bin out.bin
+```
+
+The report section is in `doc/Student3_Report_Section.md`.
+
+### Known limitations
+
+* Measured with a warm page cache and without `fsync()`; the disk itself is not measured.
+* `-b` accepts at most 16 MiB; the full run (without `-m`) always uses the four buffer sizes of the assignment.

@@ -1,0 +1,13 @@
+OS            : Ubuntu 24.04.4 LTS, kernel 6.18.58.1-microsoft-standard-WSL2 (WSL2)
+CPU           : AMD Ryzen 7 6800H with Radeon Graphics (16 logical CPUs)
+RAM           : 7561 MiB
+Filesystem    : ext4 (source and targets in /tmp/copybench_zeyev_9u)
+gcc           : gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, flags -O2 -Wall -Wextra -Wpedantic
+Python        : 3.12.3
+Source file   : 20971520 bytes (20.0 MiB) of random data
+Buffer sizes  : 128, 1024, 8192, 65536 bytes
+Runs          : 3 per configuration (+1 warm-up, discarded)
+Timing        : posix_spawn() + os.wait4() rusage (user/sys) and perf_counter() (real),
+                like /usr/bin/time -f '%e %U %S' benchtool -m X [-b N] src dst
+Covers        : one full copy incl. open, all read/write calls, fflush/fclose or close;
+                data goes to the page cache (no fsync), so the disk itself is not measured

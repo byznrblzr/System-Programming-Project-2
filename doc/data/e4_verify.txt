@@ -1,0 +1,13 @@
+source 'source.bin': 20971520 bytes (20.00 MiB)
+method description              buffer  target                       result
+A      read/write, 1 byte            1  verify.A                     OK, identical
+B      read/write, buffer          128  verify.B128                  OK, identical
+B      read/write, buffer         1024  verify.B1024                 OK, identical
+B      read/write, buffer         8192  verify.B8192                 OK, identical
+B      read/write, buffer        65536  verify.B65536                OK, identical
+C      fgetc/fputc                   -  verify.C                     OK, identical
+D      fread/fwrite, buffer        128  verify.D128                  OK, identical
+D      fread/fwrite, buffer       1024  verify.D1024                 OK, identical
+D      fread/fwrite, buffer       8192  verify.D8192                 OK, identical
+D      fread/fwrite, buffer      65536  verify.D65536                OK, identical
+10 of 10 copies identical to the source

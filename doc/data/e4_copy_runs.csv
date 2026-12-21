@@ -1,0 +1,31 @@
+method,buffer,label,run,real_s,user_s,sys_s,identical
+A,1,read/write - 1 byte,1,27.3396,1.6478,25.6884,True
+A,1,read/write - 1 byte,2,28.9783,1.6778,26.2629,True
+A,1,read/write - 1 byte,3,28.5443,1.7142,26.4064,True
+B,128,read/write - 128 B,1,0.2320,0.0201,0.2126,True
+B,128,read/write - 128 B,2,0.2402,0.0120,0.2280,True
+B,128,read/write - 128 B,3,0.2343,0.0081,0.2259,True
+B,1024,read/write - 1 KiB,1,0.0432,0.0037,0.0375,True
+B,1024,read/write - 1 KiB,2,0.0457,0.0000,0.0455,True
+B,1024,read/write - 1 KiB,3,0.0466,0.0000,0.0464,True
+B,8192,read/write - 8 KiB,1,0.0182,0.0000,0.0180,True
+B,8192,read/write - 8 KiB,2,0.0179,0.0000,0.0161,True
+B,8192,read/write - 8 KiB,3,0.0173,0.0000,0.0170,True
+B,65536,read/write - 64 KiB,1,0.0093,0.0000,0.0074,True
+B,65536,read/write - 64 KiB,2,0.0089,0.0000,0.0087,True
+B,65536,read/write - 64 KiB,3,0.0097,0.0000,0.0095,True
+C,0,fgetc/fputc,1,0.1347,0.1186,0.0158,True
+C,0,fgetc/fputc,2,0.1386,0.1017,0.0366,True
+C,0,fgetc/fputc,3,0.1295,0.1050,0.0242,True
+D,128,fread/fwrite - 128 B,1,0.0253,0.0083,0.0167,True
+D,128,fread/fwrite - 128 B,2,0.0283,0.0037,0.0221,True
+D,128,fread/fwrite - 128 B,3,0.0262,0.0000,0.0256,True
+D,1024,fread/fwrite - 1 KiB,1,0.0244,0.0000,0.0240,True
+D,1024,fread/fwrite - 1 KiB,2,0.0240,0.0000,0.0237,True
+D,1024,fread/fwrite - 1 KiB,3,0.0228,0.0000,0.0226,True
+D,8192,fread/fwrite - 8 KiB,1,0.0219,0.0000,0.0183,True
+D,8192,fread/fwrite - 8 KiB,2,0.0221,0.0000,0.0219,True
+D,8192,fread/fwrite - 8 KiB,3,0.0219,0.0000,0.0217,True
+D,65536,fread/fwrite - 64 KiB,1,0.0114,0.0034,0.0069,True
+D,65536,fread/fwrite - 64 KiB,2,0.0127,0.0000,0.0124,True
+D,65536,fread/fwrite - 64 KiB,3,0.0110,0.0000,0.0108,True

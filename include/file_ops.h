@@ -1,6 +1,14 @@
 #ifndef FILE_OPS_H
 #define FILE_OPS_H
 
+#include <sys/types.h>   /* ssize_t, size_t */
+
+/* Helpers that hide short reads and writes (also used by bench.c).
+ * write_all: writes all n bytes; returns 0, or -1 with errno set.
+ * read_all : reads until n bytes or end of file; returns the byte count, or -1 with errno set. */
+int write_all(int fd, const void *data, size_t n);
+ssize_t read_all(int fd, void *data, size_t n);
+
 /* Built-in commands of the file and link operations module. argv is main()-style.
  * Return: 0 = ok, 1 = the operation failed (message already printed), 2 = usage error. */
 

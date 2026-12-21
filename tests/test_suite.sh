@@ -146,7 +146,27 @@ out=$(msh "myunlinkdemo t9.tmp")
 echo "$out" | grep -q "RESULT: PASS" && [ ! -e t9.tmp ]
 report "9  data readable through an open fd after unlink()" $?
 
-# Scenario 10 (benchmark) is added by Student 3.
+# 10. mycat_bench: all four methods produce copies identical to the source.
+# A small random source keeps the test fast (the 20 MiB runs are in tests/exp_copy_bench.py).
+head -c 300000 /dev/urandom > src.bin
+printf 'old target from an earlier run, longer than nothing\n' > cp.A   # must be recreated
+out=$(msh "mycat_bench src.bin cp")
+r=0
+echo "$out" | grep -q "10 of 10 copies identical" || r=1
+for f in cp.A cp.B128 cp.B1024 cp.B8192 cp.B65536 cp.C cp.D128 cp.D1024 cp.D8192 cp.D65536; do
+    cmp -s src.bin "$f" || { echo "   $f differs from the source"; r=1; }
+done
+report "10a mycat_bench: 10 copies (A, B x4, C, D x4) identical, old target recreated" $r
+
+msh "mycat_bench -m D -b 8K src.bin one.bin" > /dev/null
+cmp -s src.bin one.bin
+report "10b mycat_bench -m D -b 8K makes one identical copy" $?
+
+cp src.bin keep.bin
+out=$(msh "mycat_bench -m B -b 128 keep.bin keep.bin" "mycat_bench -m B src.bin x" "echo alive")
+cmp -s src.bin keep.bin && echo "$out" | grep -q "same file" &&
+echo "$out" | grep -q "needs a buffer size" && [ "$(echo "$out" | tail -n 1)" = "alive" ]
+report "10c mycat_bench refuses source==target and a missing -b" $?
 # Student 2 also has a larger suite: tests/test_dir_manager.sh (41 checks).
 
 echo "Passed: $PASS  Failed: $FAIL"

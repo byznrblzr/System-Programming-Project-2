@@ -42,9 +42,11 @@ static int parse_octal(const char *s, unsigned long max, mode_t *out)
 }
 
 /* write() may write fewer bytes than asked (a "short write"): repeat until all
- * n bytes are written. Returns 0, or -1 with errno set. */
-static int write_all(int fd, const char *buf, size_t n)
+ * n bytes are written. Returns 0, or -1 with errno set. Also used by bench.c. */
+int write_all(int fd, const void *data, size_t n)
 {
+    const char *buf = data;
+
     while (n > 0) {
         ssize_t w = write(fd, buf, n);
 
@@ -57,9 +59,10 @@ static int write_all(int fd, const char *buf, size_t n)
 }
 
 /* read() may return fewer bytes than asked: repeat until n bytes or end of file.
- * Returns the number of bytes read, or -1 with errno set. */
-static ssize_t read_all(int fd, char *buf, size_t n)
+ * Returns the number of bytes read, or -1 with errno set. Also used by bench.c. */
+ssize_t read_all(int fd, void *data, size_t n)
 {
+    char *buf = data;
     size_t got = 0;
 
     while (got < n) {

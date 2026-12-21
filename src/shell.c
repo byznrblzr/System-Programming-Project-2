@@ -9,6 +9,7 @@
 #include "redirection.h"
 #include "dir_manager.h"
 #include "file_ops.h"
+#include "bench.h"
 
 #define MAX_LINE 1024
 #define MAX_ARGS 64
@@ -174,6 +175,7 @@ static const struct builtin builtins[] = {
     { "mychmod", my_chmod },
     { "myunlink", my_unlink },
     { "myunlinkdemo", my_unlink_demo },
+    { "mycat_bench", my_cat_bench },
     { NULL, NULL }   /* myumask is not here: it runs in the shell itself, see shell_run() */
 };
 
